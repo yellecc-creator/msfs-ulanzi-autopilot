@@ -150,6 +150,7 @@ The window is a normal web page served at `http://127.0.0.1:8766/`. It is availa
 ## Troubleshooting
 
 - **`start-bridge.bat` says Node.js was not found:** install the LTS version from [nodejs.org](https://nodejs.org) and run the file again.
+- **Windows shows a security warning when `start-bridge.bat` starts:** this can happen with files downloaded from the internet. Choose **More info > Run anyway** (or **Open** / **Run**), or unblock the ZIP before unzipping: right-click the ZIP, open **Properties**, tick **Unblock** and click **OK**.
 - **The status window says the simulator is not connected:** Microsoft Flight Simulator is not running yet. This is normal, the bridge connects by itself once the simulator is up.
 - **Keys with grey text or displays with `WAITING...`:** the bridge is not running or the plugin has not connected to it yet. Start the bridge and wait a few seconds.
 - **Nothing opens after double-clicking `start-bridge.bat`:** look at `bridge\bridge.log`, or run `start-bridge-console.bat` to see the messages directly.
