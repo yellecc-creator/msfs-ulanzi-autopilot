@@ -1,0 +1,26 @@
+{
+    "id": "autopilot-wide",
+    "items": [
+        {
+            "type": "pixmap",
+            "key": "icon",
+            "background": "transparent",
+            "enabled": true,
+            "rect": [0, 0, 126, 140],
+            "zOrder": 0,
+            "value": "assets/icons/icon.png"
+        },
+        {
+            "type": "text",
+            "key": "title",
+            "background": "transparent",
+            "enabled": false,
+            "rect": [0, 105, 126, 35],
+            "zOrder": 1,
+            "alignment": "center",
+            "color": "#dfdfdf",
+            "font": { "size": 7 },
+            "text": ""
+        }
+    ]
+}

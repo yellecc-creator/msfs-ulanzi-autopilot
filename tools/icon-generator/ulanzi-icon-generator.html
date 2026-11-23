@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ulanzi D200X icon generator</title>
+<style>
+:root{--bg:#F5F7F5;--surface:#FFFFFF;--surface-2:#E7ECE8;--border:#C9D1CB;--text:#17201A;--text-2:#56635A;--accent:#007A3D;--on-accent:#FFFFFF;--focus:#007A3D;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#111513;--surface:#1A201C;--surface-2:#242B26;--border:#343D37;--text:#E8EEE9;--text-2:#9DAAA1;--focus:#4CC38A;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#111513;--surface:#1A201C;--surface-2:#242B26;--border:#343D37;--text:#E8EEE9;--text-2:#9DAAA1;--focus:#4CC38A;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:900px;margin:0 auto;padding:24px 16px 40px}
+h1{font-size:22px;font-weight:600;margin:0 0 4px}
+.sub{margin:0 0 24px;color:var(--text-2);font-size:14px}
+.grid{display:grid;gap:24px;grid-template-columns:minmax(0,320px) minmax(0,1fr);align-items:start}
+@media (max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}}
+.stage{background:var(--surface-2);border-radius:16px;padding:20px}
+canvas{display:block;width:100%;aspect-ratio:1;border-radius:12px}
+.save{margin-top:16px;display:grid;gap:10px}
+fieldset{border:1px solid var(--border);border-radius:12px;padding:14px 16px;margin:0 0 14px;background:var(--surface)}
+fieldset:disabled{opacity:.55}
+legend{padding:0 6px;font-size:13px;color:var(--text-2)}
+.field{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 10px}
+.field:last-child{margin-bottom:0}
+.lbl{min-width:84px;font-size:14px;color:var(--text-2)}
+.sw{display:flex;gap:8px;flex-wrap:wrap}
+.swatch{width:30px;height:30px;border-radius:50%;border:2px solid var(--border);padding:0;cursor:pointer}
+.swatch[aria-pressed="true"]{outline:2px solid var(--text);outline-offset:2px}
+input[type="color"]{width:44px;height:32px;padding:2px;border:1px solid var(--border);border-radius:8px;background:var(--surface);cursor:pointer}
+input[type="text"]{width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text);font:inherit}
+.row{display:grid;grid-template-columns:112px minmax(0,1fr) 56px 54px;gap:10px;align-items:center;margin-top:12px;font-size:14px;color:var(--text-2)}
+input[type="range"]{width:100%;accent-color:var(--accent)}
+output{text-align:right;color:var(--text);font-variant-numeric:tabular-nums;font-size:14px}
+.reset{font:inherit;font-size:13px;padding:4px 8px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text);cursor:pointer}
+.note{margin:6px 0 0;font-size:13px;color:var(--text-2)}
+.chk{display:flex;gap:8px;align-items:center;font-size:14px}
+button.primary{background:var(--accent);color:var(--on-accent);border:0;border-radius:8px;padding:10px 18px;font:inherit;font-weight:600;cursor:pointer}
+.meta,.msg{margin:0;font-size:13px;color:var(--text-2)}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+</style>
+</head>
+<body>
+<main>
+  <h1>Icons for Ulanzi D200X</h1>
+  <p class="sub">Static 196 × 196 px PNG for keys in Ulanzi Studio</p>
+  <div class="grid">
+    <section aria-label="Preview and save">
+      <div class="stage">
+        <canvas id="cv" width="392" height="392" role="img" aria-label="Icon preview"></canvas>
+      </div>
+      <div class="save">
+        <label for="name" class="meta">File name</label>
+        <input type="text" id="name" value="icon" maxlength="60">
+        <button type="button" class="primary" id="save">Save PNG</button>
+        <p class="msg" id="msg" role="status" aria-live="polite"></p>
+      </div>
+    </section>
+    <section aria-label="Settings">
+      <fieldset>
+        <legend>Colors</legend>
+        <div class="field">
+          <span class="lbl">Background</span>
+          <div class="sw" id="sw"></div>
+          <input type="color" id="bg" aria-label="Custom background color">
+        </div>
+        <div class="field">
+          <label class="lbl" for="fg">Text</label>
+          <input type="color" id="fg">
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Top line</legend>
+        <input type="text" id="t1" maxlength="24" aria-label="Top line text">
+        <div class="row">
+          <label for="s1">Font size</label>
+          <input type="range" id="s1" min="16" max="110" step="1">
+          <output id="o1" for="s1"></output>
+          <span></span>
+        </div>
+        <div class="row">
+          <label for="y1">Vertical position</label>
+          <input type="range" id="y1" min="-90" max="90" step="1">
+          <output id="p1" for="y1"></output>
+          <button type="button" class="reset" data-for="y1">Reset</button>
+        </div>
+        <p class="note" id="n1" hidden></p>
+      </fieldset>
+      <fieldset>
+        <legend>Bottom line (optional)</legend>
+        <input type="text" id="t2" maxlength="24" placeholder="Empty = single line" aria-label="Bottom line text">
+        <div class="row">
+          <label for="s2">Font size</label>
+          <input type="range" id="s2" min="16" max="110" step="1">
+          <output id="o2" for="s2"></output>
+          <span></span>
+        </div>
+        <div class="row">
+          <label for="y2">Vertical position</label>
+          <input type="range" id="y2" min="-90" max="90" step="1">
+          <output id="p2" for="y2"></output>
+          <button type="button" class="reset" data-for="y2">Reset</button>
+        </div>
+        <p class="note" id="n2" hidden></p>
+      </fieldset>
+      <fieldset id="divfs">
+        <legend>Divider (when both lines have text)</legend>
+        <label class="chk"><input type="checkbox" id="ln" checked> Show divider between lines</label>
+        <div class="row">
+          <label for="th">Thickness</label>
+          <input type="range" id="th" min="1" max="12" step="1">
+          <output id="o3" for="th"></output>
+          <span></span>
+        </div>
+        <div class="row">
+          <label for="yd">Vertical position</label>
+          <input type="range" id="yd" min="-90" max="90" step="1">
+          <output id="p3" for="yd"></output>
+          <button type="button" class="reset" data-for="yd">Reset</button>
+        </div>
+        <label class="chk" style="margin-top:12px"><input type="checkbox" id="lk"> Link top and bottom line to divider</label>
+      </fieldset>
+    </section>
+  </div>
+</main>
+<script>
+(function () {
+  var S = 196, CAP = 0.72, GAP = 11, MAXW = S - 16;
+  var SWATCHES = [['#007a3d', 'Green'], ['#000000', 'Black'], ['#b3261e', 'Red'], ['#c77700', 'Amber'], ['#1f5fbf', 'Blue'], ['#4a4a4a', 'Gray']];
+  var st = { bg: '#007a3d', fg: '#ffffff', t1: 'AP', s1: 85, y1: 0, t2: '', s2: 40, y2: 0, ln: true, th: 2, yd: 0, link: false };
+  var $ = function (id) { return document.getElementById(id); };
+  var cx = $('cv').getContext('2d');
+
+  function fnt(s) { return '700 ' + s + 'px Arial, Helvetica, sans-serif'; }
+
+  function fit(c, text, size) {
+    var s = size;
+    while (s > 8) {
+      c.font = fnt(s);
+      if (c.measureText(text).width <= MAXW) break;
+      s--;
+    }
+    c.font = fnt(s);
+    return s;
+  }
+
+  function draw(c, k) {
+    c.setTransform(k, 0, 0, k, 0, 0);
+    c.clearRect(0, 0, S, S);
+    c.fillStyle = st.bg;
+    c.fillRect(0, 0, S, S);
+    c.fillStyle = st.fg;
+    c.textAlign = 'center';
+    c.textBaseline = 'alphabetic';
+    var a = st.t1.trim(), b = st.t2.trim(), used = {};
+    if (a && b) {
+      var half = st.th / 2, follow = st.link ? st.yd : 0;
+      used.s1 = fit(c, a, st.s1);
+      c.fillText(a, S / 2, S / 2 - half - GAP + st.y1 + follow);
+      if (st.ln) {
+        c.globalAlpha = 0.45;
+        c.fillRect(16, Math.round(S / 2 - half + st.yd), S - 32, st.th);
+        c.globalAlpha = 1;
+      }
+      used.s2 = fit(c, b, st.s2);
+      c.fillText(b, S / 2, S / 2 + half + GAP + CAP * used.s2 + st.y2 + follow);
+    } else if (a || b) {
+      var text = a || b, s = fit(c, text, a ? st.s1 : st.s2);
+      c.fillText(text, S / 2, S / 2 + CAP * s / 2 + (a ? st.y1 : st.y2));
+      used[a ? 's1' : 's2'] = s;
+    }
+    return used;
+  }
+
+  function note(id, want, got) {
+    var n = $(id);
+    if (got && got < want) {
+      n.hidden = false;
+      n.textContent = 'Text reduced to ' + got + ' px to fit.';
+    } else {
+      n.hidden = true;
+    }
+  }
+
+  function render() {
+    var used = draw(cx, 2);
+    note('n1', st.s1, used.s1);
+    note('n2', st.s2, used.s2);
+    $('divfs').disabled = !(st.t1.trim() && st.t2.trim());
+  }
+
+  var sw = $('sw');
+  function syncSw() {
+    for (var i = 0; i < sw.children.length; i++) {
+      sw.children[i].setAttribute('aria-pressed', String(SWATCHES[i][0] === st.bg.toLowerCase()));
+    }
+  }
+  SWATCHES.forEach(function (p) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'swatch';
+    b.style.background = p[0];
+    b.title = p[1];
+    b.setAttribute('aria-label', p[1]);
+    b.addEventListener('click', function () {
+      st.bg = p[0];
+      $('bg').value = p[0];
+      syncSw();
+      render();
+    });
+    sw.appendChild(b);
+  });
+
+  $('bg').value = st.bg;
+  $('bg').addEventListener('input', function (e) { st.bg = e.target.value; syncSw(); render(); });
+  $('fg').value = st.fg;
+  $('fg').addEventListener('input', function (e) { st.fg = e.target.value; render(); });
+
+  function bindText(id, key) {
+    $(id).value = st[key];
+    $(id).addEventListener('input', function (e) { st[key] = e.target.value; render(); });
+  }
+  function fmt(v, signed) {
+    if (!signed) return v + ' px';
+    return (v > 0 ? '+' : v < 0 ? '\u2212' : '') + Math.abs(v) + ' px';
+  }
+  function bindRange(id, key, out, signed) {
+    var el = $(id);
+    el.value = st[key];
+    $(out).textContent = fmt(st[key], signed);
+    el.addEventListener('input', function () {
+      st[key] = +el.value;
+      $(out).textContent = fmt(st[key], signed);
+      render();
+    });
+  }
+  bindText('t1', 't1');
+  bindText('t2', 't2');
+  bindRange('s1', 's1', 'o1', false);
+  bindRange('s2', 's2', 'o2', false);
+  bindRange('y1', 'y1', 'p1', true);
+  bindRange('y2', 'y2', 'p2', true);
+  bindRange('th', 'th', 'o3', false);
+  bindRange('yd', 'yd', 'p3', true);
+  $('lk').addEventListener('change', function (e) { st.link = e.target.checked; render(); });
+  $('ln').addEventListener('change', function (e) { st.ln = e.target.checked; render(); });
+
+  var resets = document.querySelectorAll('.reset');
+  for (var i = 0; i < resets.length; i++) {
+    resets[i].addEventListener('click', function (e) {
+      var el = $(e.currentTarget.getAttribute('data-for'));
+      el.value = 0;
+      el.dispatchEvent(new Event('input'));
+    });
+  }
+
+  $('save').addEventListener('click', function () {
+    var msg = $('msg');
+    var out = document.createElement('canvas');
+    out.width = S;
+    out.height = S;
+    draw(out.getContext('2d'), 1);
+    var name = ($('name').value || '').replace(/[\\/:*?"<>|]+/g, '').trim() || 'icon';
+    out.toBlob(function (blob) {
+      if (!blob) {
+        msg.textContent = 'Saving failed.';
+        return;
+      }
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = name + '.png';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+      msg.textContent = 'Downloaded: ' + name + '.png';
+    }, 'image/png');
+  });
+
+  syncSw();
+  render();
+})();
+</script>
+</body>
+</html>

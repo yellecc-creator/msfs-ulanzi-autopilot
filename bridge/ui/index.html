@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MSFS Bridge</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23007A3D'/%3E%3Cpath transform='rotate(45 50 50)' fill='white' d='M50 18 L55 40 L80 54 L80 60 L55 53 L53 70 L62 76 L62 80 L50 77 L38 80 L38 76 L47 70 L45 53 L20 60 L20 54 L45 40 Z'/%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box}
+/* Size of the whole window: change only this number (13.6px = 85 %, 16px = 100 %). */
+html{font-size:13.6px}
+html,body{margin:0;background:#0E1411;color:#E9F0EB;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.4}
+body{font-size:0.875rem}
+main{max-width:55rem;margin:0 auto;padding:1.25rem}
+.hd{display:flex;align-items:center;gap:0.75rem;margin-bottom:1rem}
+.logo svg{width:1.75rem;height:1.75rem}
+.logo{width:2.625rem;height:2.625rem;border-radius:0.625rem;background:#007A3D;display:flex;align-items:center;justify-content:center;flex:none}
+.t1{font-size:1.1875rem;font-weight:600}
+.t2{color:#8CA095;font-size:0.75rem}
+.pill{margin-left:auto;display:flex;align-items:center;gap:0.5rem;padding:0.375rem 0.75rem;border-radius:999px;background:#151D18;border:1px solid #24312A;font-size:0.75rem;white-space:nowrap}
+.dot{width:0.5625rem;height:0.5625rem;border-radius:50%;background:#5B6B62;display:inline-block;flex:none}
+.dot.ok{background:#31C47A}.dot.w{background:#E3A93B}.dot.e{background:#E5645C}
+.row3{display:grid;grid-template-columns:repeat(auto-fit,minmax(12.5rem,1fr));gap:0.625rem}
+.row4{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.375rem,1fr));gap:0.625rem}
+.card{background:#151D18;border:1px solid #24312A;border-radius:0.625rem;padding:0.75rem}
+.lb{color:#8CA095;font-size:0.6875rem;letter-spacing:.06em;text-transform:uppercase}
+.st{display:flex;align-items:center;gap:0.5rem;font-size:0.9375rem;font-weight:500;margin-top:0.375rem}
+.sb{color:#8CA095;font-size:0.75rem;margin-top:0.125rem;min-height:1.0625rem}
+.sec{margin:1.25rem 0 0.5rem;font-size:0.6875rem;letter-spacing:.08em;text-transform:uppercase;color:#8CA095}
+.data{transition:opacity .2s}
+.data.idle{opacity:.4}
+.tile{background:#007A3D;border-radius:0.625rem;padding:0.75rem}
+.tile .lb{color:rgba(255,255,255,.8)}
+.val{font-size:1.6875rem;font-weight:600;margin-top:0.25rem;font-variant-numeric:tabular-nums}
+.val small{font-size:0.75rem;font-weight:400;opacity:.8;margin-left:0.25rem}
+.chips{display:flex;flex-wrap:wrap;gap:0.5rem}
+.chip{padding:0.375rem 0.75rem;border-radius:0.5rem;border:1px solid #24312A;color:#8CA095;font-weight:600;font-size:0.75rem}
+.chip.on{background:#007A3D;border-color:#007A3D;color:#fff}
+.fr{font-size:1.3125rem;font-weight:600;margin-top:0.25rem;font-variant-numeric:tabular-nums}
+.two{display:grid;grid-template-columns:2fr 1fr;gap:0.625rem}
+@media (max-width:640px){.two{grid-template-columns:1fr}}
+.log{font-family:ui-monospace,Consolas,monospace;font-size:0.75rem;color:#C7D3CB;margin-top:0.5rem;min-height:1.25rem}
+.log div{padding:0.1875rem 0;border-top:1px solid #1C2721}
+.log div:first-child{border-top:0}
+.log span{color:#8CA095;margin-right:0.625rem}
+.none{color:#8CA095}
+.ft{display:flex;align-items:center;justify-content:space-between;gap:0.75rem;margin-top:1.125rem;color:#8CA095;font-size:0.75rem;flex-wrap:wrap}
+.btn{border:1px solid #5A2E2B;color:#E5645C;background:transparent;padding:0.4375rem 1rem;border-radius:0.5rem;font:inherit;font-weight:600;cursor:pointer}
+.btn:hover{background:#2A1715}
+.lost{position:fixed;left:0;right:0;bottom:0;padding:0.625rem 1.25rem;background:#3A2A12;color:#F1CF8B;text-align:center;font-size:0.8125rem}
+.stopped{position:fixed;inset:0;background:#0E1411;display:flex;align-items:center;justify-content:center;text-align:center;color:#8CA095;font-size:1rem;padding:1.25rem}
+[hidden]{display:none !important}
+</style>
+</head>
+<body>
+<main>
+  <div class="hd">
+    <div class="logo"><svg width="28" height="28" viewBox="0 0 100 100" aria-hidden="true"><path transform="rotate(45 50 50)" fill="#fff" d="M50 6 L57 38 L94 58 L94 67 L57 57 L55 80 L67 89 L67 95 L50 90 L33 95 L33 89 L45 80 L43 57 L6 67 L6 58 L43 38 Z"/></svg></div>
+    <div><div class="t1">MSFS Bridge</div><div class="t2">Ulanzi D200X &#8644; Microsoft Flight Simulator 2024</div></div>
+    <div class="pill"><span class="dot w" id="pillDot"></span><span id="pillText">Starting...</span></div>
+  </div>
+
+  <div class="row3">
+    <div class="card"><div class="lb">Simulator</div><div class="st"><span class="dot" id="simDot"></span><span id="simText">-</span></div><div class="sb" id="simSub"></div></div>
+    <div class="card"><div class="lb">Ulanzi Studio</div><div class="st"><span class="dot" id="stuDot"></span><span id="stuText">-</span></div><div class="sb" id="stuSub"></div></div>
+    <div class="card"><div class="lb">Telemetry</div><div class="st"><span class="dot" id="telDot"></span><span id="telText">-</span></div><div class="sb" id="telSub"></div></div>
+  </div>
+
+  <div class="data idle" id="data">
+    <div class="sec">Autopilot</div>
+    <div class="row4">
+      <div class="tile"><div class="lb">Heading</div><div class="val" id="vHdg">-</div></div>
+      <div class="tile"><div class="lb">Altitude</div><div class="val" id="vAlt">-</div></div>
+      <div class="tile"><div class="lb">Vertical speed</div><div class="val" id="vVs">-</div></div>
+      <div class="tile"><div class="lb">Autopilot</div><div class="val" id="vAp">-</div></div>
+    </div>
+
+    <div class="sec">Modes</div>
+    <div class="chips">
+      <span class="chip" data-mode="hdghold">HDG</span>
+      <span class="chip" data-mode="aprhold">APR</span>
+      <span class="chip" data-mode="navhold">NAV</span>
+      <span class="chip" data-mode="flightdirector">FD</span>
+      <span class="chip" data-mode="althold">ALT</span>
+      <span class="chip" data-mode="vshold">VS</span>
+      <span class="chip" data-mode="spdhold">SPD</span>
+      <span class="chip" data-mode="atarm">A/T ARM</span>
+      <span class="chip" data-mode="gpsnav">GPS</span>
+    </div>
+
+    <div class="sec">Radios (active / standby)</div>
+    <div class="row4">
+      <div class="card"><div class="lb">COM 1</div><div class="fr" id="a_com1">-</div><div class="sb" id="s_com1"></div></div>
+      <div class="card"><div class="lb">COM 2</div><div class="fr" id="a_com2">-</div><div class="sb" id="s_com2"></div></div>
+      <div class="card"><div class="lb">NAV 1</div><div class="fr" id="a_nav1">-</div><div class="sb" id="s_nav1"></div></div>
+      <div class="card"><div class="lb">NAV 2</div><div class="fr" id="a_nav2">-</div><div class="sb" id="s_nav2"></div></div>
+    </div>
+  </div>
+
+  <div class="sec">Activity</div>
+  <div class="two">
+    <div class="card"><div class="lb">Last actions</div><div class="log" id="log"><div class="none">No activity yet</div></div></div>
+    <div class="card"><div class="lb">Errors</div><div class="st"><span class="dot ok" id="errDot"></span><span id="errText">None</span></div><div class="sb" id="errSub">Problems reported by SimConnect appear here.</div></div>
+  </div>
+
+  <div class="ft"><span id="wsInfo">WebSocket server ws://127.0.0.1:8765</span><button class="btn" id="quit" type="button">Quit bridge</button></div>
+</main>
+
+<div class="lost" id="lost" hidden>Connection to the bridge lost. Waiting for it to come back...</div>
+<div class="stopped" id="stopped" hidden>The bridge has been stopped.<br>You can close this window.</div>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var RADIOS = { com1: 3, com2: 3, nav1: 2, nav2: 2 };
+  var stopped = false;
+
+  function dot(id, cls) { $(id).className = 'dot' + (cls ? ' ' + cls : ''); }
+
+  function card(prefix, cls, text, sub) {
+    dot(prefix + 'Dot', cls);
+    $(prefix + 'Text').textContent = text;
+    $(prefix + 'Sub').textContent = sub || '';
+  }
+
+  function freq(khz, decimals) { return (khz / 1000).toFixed(decimals); }
+
+  function render(s) {
+    var haveData = s.telemetry && s.heading !== null;
+
+    // Connection cards
+    if (s.sim) card('sim', 'ok', 'Connected', 'Microsoft Flight Simulator 2024');
+    else card('sim', 'w', 'Waiting', 'Retrying every 5 seconds');
+
+    if (s.studio) card('stu', 'ok', 'Connected', 'D200X plugin');
+    else card('stu', 'w', 'Not connected', 'Start Ulanzi Studio with the plugin');
+
+    if (s.telemetry) card('tel', 'ok', 'Receiving', 'Updated every second');
+    else card('tel', '', 'No data', s.sim ? 'Waiting for the first values' : 'Starts with the simulator');
+
+    // Overall status
+    var pill = ['w', 'Starting...'];
+    if (s.wsReady) {
+      if (!s.sim) pill = ['w', 'Waiting for the simulator'];
+      else if (!s.studio) pill = ['w', 'Waiting for Ulanzi Studio'];
+      else if (!s.telemetry) pill = ['w', 'Waiting for data'];
+      else pill = ['ok', 'All connected'];
+    }
+    dot('pillDot', pill[0]);
+    $('pillText').textContent = pill[1];
+
+    // Autopilot values
+    $('data').className = 'data' + (haveData ? '' : ' idle');
+    $('vHdg').textContent = haveData ? String(s.heading).padStart(3, '0') + '\u00B0' : '-';
+    $('vAlt').innerHTML = haveData ? s.altitude.toLocaleString('en-US') + '<small>ft</small>' : '-';
+    $('vVs').innerHTML = haveData ? (s.vs > 0 ? '+' : '') + s.vs.toLocaleString('en-US') + '<small>fpm</small>' : '-';
+    $('vAp').textContent = haveData ? (s.ap ? 'ON' : 'OFF') : '-';
+
+    // Modes
+    var chips = document.querySelectorAll('.chip[data-mode]');
+    for (var i = 0; i < chips.length; i++) {
+      chips[i].classList.toggle('on', !!(s.modes && s.modes[chips[i].getAttribute('data-mode')]));
+    }
+
+    // Radios
+    for (var key in RADIOS) {
+      var r = s.radios && s.radios[key];
+      $('a_' + key).textContent = r ? freq(r.active, RADIOS[key]) : '-';
+      $('s_' + key).textContent = r ? 'STBY ' + freq(r.standby, RADIOS[key]) : '';
+    }
+
+    // Activity log
+    var box = $('log');
+    box.textContent = '';
+    if (!s.log || !s.log.length) {
+      var none = document.createElement('div');
+      none.className = 'none';
+      none.textContent = 'No activity yet';
+      box.appendChild(none);
+    } else {
+      s.log.forEach(function (e) {
+        var row = document.createElement('div');
+        var time = document.createElement('span');
+        time.textContent = new Date(e.t).toTimeString().slice(0, 8);
+        row.appendChild(time);
+        row.appendChild(document.createTextNode(e.text + (e.n > 1 ? '  x' + e.n : '')));
+        box.appendChild(row);
+      });
+    }
+
+    // Errors
+    if (s.error) {
+      dot('errDot', 'e');
+      $('errText').textContent = 'Problem';
+      $('errSub').textContent = s.error;
+    } else {
+      dot('errDot', 'ok');
+      $('errText').textContent = 'None';
+      $('errSub').textContent = 'Problems reported by SimConnect appear here.';
+    }
+
+    $('wsInfo').textContent = 'WebSocket server ws://127.0.0.1:8765 \u00B7 ' + (s.wsReady ? 'ready' : 'starting');
+  }
+
+  var es = new EventSource('/events');
+  es.onmessage = function (e) {
+    $('lost').hidden = true;
+    try { render(JSON.parse(e.data)); } catch (err) { /* ignore a broken message */ }
+  };
+  es.onerror = function () { if (!stopped) $('lost').hidden = false; };
+
+  $('quit').addEventListener('click', function () {
+    fetch('/quit', { method: 'POST', headers: { 'X-Bridge': '1' } }).catch(function () {}).then(function () {
+      stopped = true;
+      es.close();
+      $('lost').hidden = true;
+      $('stopped').hidden = false;
+      try { window.close(); } catch (err) { /* the window stays open */ }
+    });
+  });
+})();
+</script>
+</body>
+</html>

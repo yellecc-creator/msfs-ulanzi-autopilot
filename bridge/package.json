@@ -1,0 +1,17 @@
+{
+  "name": "msfs-ulanzi-bridge",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Local WebSocket bridge between the Ulanzi D200X plugin and Microsoft Flight Simulator 2024 (SimConnect)",
+  "main": "bridge.mjs",
+  "scripts": {
+    "start": "node bridge.mjs"
+  },
+  "keywords": ["msfs", "simconnect", "ulanzi", "d200x", "autopilot"],
+  "author": "Yellec",
+  "license": "MIT",
+  "dependencies": {
+    "node-simconnect": "^4.2.1",
+    "ws": "^8.23.0"
+  }
+}

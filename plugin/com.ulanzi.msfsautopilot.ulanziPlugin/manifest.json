@@ -1,0 +1,396 @@
+
+{
+  "Author": "Yellec",
+  "Name": "MSFS Autopilot",
+  "Description": "Autopilot controls for Microsoft Flight Simulator 2024",
+  "Icon": "assets/icons/icon.png",
+  "Version": "0.1.0",
+  "Category": "Flight Simulator",
+  "CategoryIcon": "assets/icons/categoryIcon.png",
+  "CodePath": "plugin/app.html",
+  "Type": "JavaScript",
+  "PrivateAPI": true,
+  "UUID": "com.ulanzi.ulanzistudio.msfsautopilot",
+
+"Actions": [
+    {
+        "Name": "AP Master",
+        "Icon": "assets/icons/actionIcon.png",
+        "state": 0,
+        "States": [
+            {
+                "Name": "AP Master",
+                "Image": "assets/icons/icon.png"
+            }
+        ],
+        "Tooltip": "Toggle autopilot master",
+        "UUID": "com.ulanzi.ulanzistudio.msfsautopilot.apmaster",
+        "SupportedInMultiActions": false,
+        "Controllers": ["Keypad"],
+        "Devices": []
+    },
+    {
+        "Name": "Heading Hold",
+        "Icon": "assets/icons/actionIcon.png",
+        "state": 0,
+        "States": [
+            {
+                "Name": "Heading Hold",
+                "Image": "assets/icons/icon.png"
+            }
+        ],
+        "Tooltip": "Toggle autopilot heading hold",
+        "UUID": "com.ulanzi.ulanzistudio.msfsautopilot.hdghold",
+        "SupportedInMultiActions": false,
+        "Controllers": ["Keypad"],
+        "Devices": []
+    },
+    {
+        "Name": "Approach Hold",
+        "Icon": "assets/icons/actionIcon.png",
+        "state": 0,
+        "States": [
+            {
+                "Name": "Approach Hold",
+                "Image": "assets/icons/icon.png"
+            }
+        ],
+        "Tooltip": "Toggle autopilot approach hold",
+        "UUID": "com.ulanzi.ulanzistudio.msfsautopilot.aprhold",
+        "SupportedInMultiActions": false,
+        "Controllers": ["Keypad"],
+        "Devices": []
+    },
+    {
+        "Name": "Nav1 Hold",
+        "Icon": "assets/icons/actionIcon.png",
+        "state": 0,
+        "States": [
+            {
+                "Name": "Nav1 Hold",
+                "Image": "assets/icons/icon.png"
+            }
+        ],
+        "Tooltip": "Toggle autopilot NAV1 hold",
+        "UUID": "com.ulanzi.ulanzistudio.msfsautopilot.navhold",
+        "SupportedInMultiActions": false,
+        "Controllers": ["Keypad"],
+        "Devices": []
+    },
+    {
+        "Name": "Flight Director",
+        "Icon": "assets/icons/actionIcon.png",
+        "state": 0,
+        "States": [
+            {
+                "Name": "Flight Director",
+                "Image": "assets/icons/icon.png"
+            }
+        ],
+        "Tooltip": "Toggle flight director",
+        "UUID": "com.ulanzi.ulanzistudio.msfsautopilot.flightdirector",
+        "SupportedInMultiActions": false,
+        "Controllers": ["Keypad"],
+        "Devices": []
+    },
+    {
+        "Name": "Altitude Hold",
+        "Icon": "assets/icons/actionIcon.png",
+        "state": 0,
+        "States": [
+            {
+                "Name": "Altitude Hold",
+                "Image": "assets/icons/icon.png"
+            }
+        ],
+        "Tooltip": "Toggle autopilot altitude hold",
+        "UUID": "com.ulanzi.ulanzistudio.msfsautopilot.althold",
+        "SupportedInMultiActions": false,
+        "Controllers": ["Keypad"],
+        "Devices": []
+    },
+    {
+        "Name": "Vertical Speed Hold",
+        "Icon": "assets/icons/actionIcon.png",
+        "state": 0,
+        "States": [
+            {
+                "Name": "Vertical Speed Hold",
+                "Image": "assets/icons/icon.png"
+            }
+        ],
+        "Tooltip": "Toggle autopilot vertical speed hold",
+        "UUID": "com.ulanzi.ulanzistudio.msfsautopilot.vshold",
+        "SupportedInMultiActions": false,
+        "Controllers": ["Keypad"],
+        "Devices": []
+    },
+    {
+        "Name": "Vertical Navigation",
+        "Icon": "assets/icons/actionIcon.png",
+        "state": 0,
+        "States": [
+            {
+                "Name": "Vertical Navigation",
+                "Image": "assets/icons/icon.png"
+            }
+        ],
+        "Tooltip": "Toggle vertical navigation",
+        "UUID": "com.ulanzi.ulanzistudio.msfsautopilot.vnav",
+        "SupportedInMultiActions": false,
+        "Controllers": ["Keypad"],
+        "Devices": []
+    },
+    {
+        "Name": "Airspeed Hold",
+        "Icon": "assets/icons/actionIcon.png",
+        "state": 0,
+        "States": [
+            {
+                "Name": "Airspeed Hold",
+                "Image": "assets/icons/icon.png"
+            }
+        ],
+        "Tooltip": "Toggle autopilot airspeed hold",
+        "UUID": "com.ulanzi.ulanzistudio.msfsautopilot.spdhold",
+        "SupportedInMultiActions": false,
+        "Controllers": ["Keypad"],
+        "Devices": []
+    },
+    {
+        "Name": "Auto Throttle GA",
+        "Icon": "assets/icons/actionIcon.png",
+        "state": 0,
+        "States": [
+            {
+                "Name": "Auto Throttle GA",
+                "Image": "assets/icons/icon.png"
+            }
+        ],
+        "Tooltip": "Auto throttle to GA",
+        "UUID": "com.ulanzi.ulanzistudio.msfsautopilot.atga",
+        "SupportedInMultiActions": false,
+        "Controllers": ["Keypad"],
+        "Devices": []
+    },
+    {
+        "Name": "Auto Throttle Arm",
+        "Icon": "assets/icons/actionIcon.png",
+        "state": 0,
+        "States": [
+            {
+                "Name": "Auto Throttle Arm",
+                "Image": "assets/icons/icon.png"
+            }
+        ],
+        "Tooltip": "Arm auto throttle",
+        "UUID": "com.ulanzi.ulanzistudio.msfsautopilot.atarm",
+        "SupportedInMultiActions": false,
+        "Controllers": ["Keypad"],
+        "Devices": []
+    },
+    {
+        "Name": "GPS/NAV Source",
+        "Icon": "assets/icons/actionIcon.png",
+        "state": 0,
+        "States": [
+            {
+                "Name": "GPS/NAV Source",
+                "Image": "assets/icons/icon.png"
+            }
+        ],
+        "Tooltip": "Toggle GPS / NAV1 as navigation source",
+        "UUID": "com.ulanzi.ulanzistudio.msfsautopilot.gpsnav",
+        "SupportedInMultiActions": false,
+        "Controllers": ["Keypad"],
+        "Devices": []
+    },
+    {
+        "Name": "COM 1",
+        "Icon": "assets/icons/actionIcon.png",
+        "state": 0,
+        "States": [
+            {
+                "Name": "COM 1",
+                "Image": "assets/icons/icon.png"
+            }
+        ],
+        "Tooltip": "Select COM1 radio",
+        "UUID": "com.ulanzi.ulanzistudio.msfsautopilot.com1",
+        "SupportedInMultiActions": false,
+        "Controllers": ["Keypad"],
+        "Devices": []
+    },
+    {
+        "Name": "COM 2",
+        "Icon": "assets/icons/actionIcon.png",
+        "state": 0,
+        "States": [
+            {
+                "Name": "COM 2",
+                "Image": "assets/icons/icon.png"
+            }
+        ],
+        "Tooltip": "Select COM2 radio",
+        "UUID": "com.ulanzi.ulanzistudio.msfsautopilot.com2",
+        "SupportedInMultiActions": false,
+        "Controllers": ["Keypad"],
+        "Devices": []
+    },
+    {
+        "Name": "NAV 1",
+        "Icon": "assets/icons/actionIcon.png",
+        "state": 0,
+        "States": [
+            {
+                "Name": "NAV 1",
+                "Image": "assets/icons/icon.png"
+            }
+        ],
+        "Tooltip": "Select NAV1 radio",
+        "UUID": "com.ulanzi.ulanzistudio.msfsautopilot.nav1",
+        "SupportedInMultiActions": false,
+        "Controllers": ["Keypad"],
+        "Devices": []
+    },
+    {
+        "Name": "NAV 2",
+        "Icon": "assets/icons/actionIcon.png",
+        "state": 0,
+        "States": [
+            {
+                "Name": "NAV 2",
+                "Image": "assets/icons/icon.png"
+            }
+        ],
+        "Tooltip": "Select NAV2 radio",
+        "UUID": "com.ulanzi.ulanzistudio.msfsautopilot.nav2",
+        "SupportedInMultiActions": false,
+        "Controllers": ["Keypad"],
+        "Devices": []
+    },
+    {
+        "Name": "Radio MHz",
+        "Icon": "assets/icons/actionIcon.png",
+        "state": 0,
+        "States": [
+            {
+                "Name": "Radio MHz",
+                "Image": "assets/icons/icon.png"
+            }
+        ],
+        "Tooltip": "Tune standby frequency (MHz) of the selected radio, press to swap",
+        "UUID": "com.ulanzi.ulanzistudio.msfsautopilot.radiomhz",
+        "SupportedInMultiActions": false,
+        "Controllers": ["Encoder"],
+        "Devices": [],
+        "Encoder": {
+            "layout": "autopilot-green.json"
+        }
+    },
+    {
+        "Name": "Radio kHz",
+        "Icon": "assets/icons/actionIcon.png",
+        "state": 0,
+        "States": [
+            {
+                "Name": "Radio kHz",
+                "Image": "assets/icons/icon.png"
+            }
+        ],
+        "Tooltip": "Tune standby frequency (kHz) of the selected radio, press to swap",
+        "UUID": "com.ulanzi.ulanzistudio.msfsautopilot.radiokhz",
+        "SupportedInMultiActions": false,
+        "Controllers": ["Encoder"],
+        "Devices": [],
+        "Encoder": {
+            "layout": "autopilot-green.json"
+        }
+    },
+    {
+        "Name": "Radio OBS",
+        "Icon": "assets/icons/actionIcon.png",
+        "state": 0,
+        "States": [
+            {
+                "Name": "Radio OBS",
+                "Image": "assets/icons/icon.png"
+            }
+        ],
+        "Tooltip": "Set OBS course of the selected NAV radio (press and turn = 30 degree steps)",
+        "UUID": "com.ulanzi.ulanzistudio.msfsautopilot.radioobs",
+        "SupportedInMultiActions": false,
+        "Controllers": ["Encoder"],
+        "Devices": [],
+        "Encoder": {
+            "layout": "autopilot-green.json"
+        }
+    },
+    {
+        "Name": "Heading",
+        "Icon": "assets/icons/actionIcon.png",
+        "state": 0,
+        "States": [
+            {
+                "Name": "Heading",
+                "Image": "assets/icons/icon.png"
+            }
+        ],
+        "Tooltip": "Control autopilot heading",
+        "UUID": "com.ulanzi.ulanzistudio.msfsautopilot.heading",
+        "SupportedInMultiActions": false,
+        "Controllers": ["Encoder"],
+        "Devices": [],
+        "Encoder": {
+            "layout": "autopilot-green.json"
+        }
+    },
+    {
+        "Name": "Altitude",
+        "Icon": "assets/icons/actionIcon.png",
+        "state": 0,
+        "States": [
+            {
+                "Name": "Altitude",
+                "Image": "assets/icons/icon.png"
+            }
+        ],
+        "Tooltip": "Control autopilot altitude",
+        "UUID": "com.ulanzi.ulanzistudio.msfsautopilot.altitude",
+        "SupportedInMultiActions": false,
+        "Controllers": ["Encoder"],
+        "Devices": [],
+        "Encoder": {
+            "layout": "autopilot-green.json"
+        }
+    },
+    {
+        "Name": "Vertical Speed",
+        "Icon": "assets/icons/actionIcon.png",
+        "state": 0,
+        "States": [
+            {
+                "Name": "Vertical Speed",
+                "Image": "assets/icons/icon.png"
+            }
+        ],
+        "Tooltip": "Control autopilot vertical speed",
+        "UUID": "com.ulanzi.ulanzistudio.msfsautopilot.verticalspeed",
+        "SupportedInMultiActions": false,
+        "Controllers": ["Encoder"],
+        "Devices": [],
+        "Encoder": {
+            "layout": "autopilot-green.json"
+        }
+    }
+],
+  "OS": [
+    {
+      "Platform": "windows",
+      "MinimumVersion": "10"
+    }
+  ],
+  "Software": {
+    "MinVersion": "2.1.4"
+  }
+}
