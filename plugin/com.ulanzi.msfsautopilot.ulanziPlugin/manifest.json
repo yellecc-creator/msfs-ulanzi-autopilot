@@ -4,7 +4,7 @@
   "Name": "MSFS Autopilot",
   "Description": "Autopilot controls for Microsoft Flight Simulator 2024",
   "Icon": "assets/icons/icon.png",
-  "Version": "0.1.0",
+  "Version": "0.1.1",
   "Category": "Flight Simulator",
   "CategoryIcon": "assets/icons/categoryIcon.png",
   "CodePath": "plugin/app.html",
@@ -201,6 +201,54 @@
         ],
         "Tooltip": "Toggle GPS / NAV1 as navigation source",
         "UUID": "com.ulanzi.ulanzistudio.msfsautopilot.gpsnav",
+        "SupportedInMultiActions": false,
+        "Controllers": ["Keypad"],
+        "Devices": []
+    },
+    {
+        "Name": "Parking Brake",
+        "Icon": "assets/icons/parkingbrake.png",
+        "state": 0,
+        "States": [
+            {
+                "Name": "Parking Brake",
+                "Image": "assets/icons/parkingbrake.png"
+            }
+        ],
+        "Tooltip": "Toggle parking brake (green = released, red = set)",
+        "UUID": "com.ulanzi.ulanzistudio.msfsautopilot.parkingbrake",
+        "SupportedInMultiActions": false,
+        "Controllers": ["Keypad"],
+        "Devices": []
+    },
+    {
+        "Name": "Landing Gear",
+        "Icon": "assets/icons/landinggear.png",
+        "state": 0,
+        "States": [
+            {
+                "Name": "Landing Gear",
+                "Image": "assets/icons/landinggear.png"
+            }
+        ],
+        "Tooltip": "Toggle landing gear (red = up, green = down, orange = moving)",
+        "UUID": "com.ulanzi.ulanzistudio.msfsautopilot.landinggear",
+        "SupportedInMultiActions": false,
+        "Controllers": ["Keypad"],
+        "Devices": []
+    },
+    {
+        "Name": "Sim Rate",
+        "Icon": "assets/icons/simrate.png",
+        "state": 0,
+        "States": [
+            {
+                "Name": "Sim Rate",
+                "Image": "assets/icons/simrate.png"
+            }
+        ],
+        "Tooltip": "Shows the current simulation rate, press to set it back to 1x",
+        "UUID": "com.ulanzi.ulanzistudio.msfsautopilot.simrate",
         "SupportedInMultiActions": false,
         "Controllers": ["Keypad"],
         "Devices": []

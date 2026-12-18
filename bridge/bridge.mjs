@@ -67,6 +67,10 @@ const controls = {
 
 // event    = SimConnect event name (null = no known event)
 // stateVar = variable holding the button state (null = the button has no state)
+// units        = unit of stateVar (default 'bool')
+// readState    = turns the raw reading into a state number (default: 0 or 1)
+// pendingValue = state shown right after a press (default: the opposite 0 / 1 state)
+// hideInStatus = not listed in the status window (yet)
 const PANEL_BUTTONS = {
     hdghold:        { label: 'HDG', event: 'AP_HDG_HOLD',            stateVar: 'AUTOPILOT HEADING LOCK' },
     aprhold:        { label: 'APR', event: 'AP_APR_HOLD',            stateVar: 'AUTOPILOT APPROACH HOLD' },
@@ -78,8 +82,24 @@ const PANEL_BUTTONS = {
     spdhold:        { label: 'SPD', event: 'AP_PANEL_SPEED_HOLD',    stateVar: 'AUTOPILOT AIRSPEED HOLD' },
     atga:           { label: 'GA',  event: 'AUTO_THROTTLE_TO_GA',    stateVar: null },
     atarm:          { label: 'ARM', event: 'AUTO_THROTTLE_ARM',      stateVar: 'AUTOPILOT THROTTLE ARM' },
-    gpsnav:         { label: 'GPS', event: 'TOGGLE_GPS_DRIVES_NAV1', stateVar: 'GPS DRIVES NAV1' }
+    gpsnav:         { label: 'GPS', event: 'TOGGLE_GPS_DRIVES_NAV1', stateVar: 'GPS DRIVES NAV1' },
+    parkingbrake:   { label: 'PARK', event: 'PARKING_BRAKES',       stateVar: 'BRAKE PARKING POSITION',   hideInStatus: true },
+    landinggear:    { label: 'GEAR', event: 'GEAR_TOGGLE',          stateVar: 'GEAR CENTER POSITION', units: 'percent over 100', readState: gearState, pendingValue: 2, hideInStatus: true }
 };
+
+// Landing gear: the reading is the share of the gear that is extended (0 to 1).
+// State: 0 = up, 1 = down, 2 = moving.
+function gearState(percent) {
+    if (percent <= 0.01) {
+        return 0;
+    }
+
+    if (percent >= 0.99) {
+        return 1;
+    }
+
+    return 2;
+}
 
 let nextPanelEventId = 20;
 
@@ -133,7 +153,7 @@ function modesText() {
         }
 
         const value = modes[key];
-        parts.push(button.label + ':' + (value === undefined ? '?' : (value ? 'ON' : '--')));
+        parts.push(button.label + ':' + (value === undefined ? '?' : (value === 2 ? 'MOVING' : (value ? 'ON' : '--'))));
     }
 
     return parts.join(' ');
@@ -171,6 +191,11 @@ const obsStates = {};     // key -> OBS in degrees from the simulator
 const radioPending = {};  // expected values after a change (held for 1.5 s)
 const obsPending = {};
 const radioRequests = {}; // requestID -> what is being read
+const SIM_RATE_ONCE_REQUEST_ID = 151; // single read used by the Sim Rate reset
+const SIM_RATE_INCR_EVENT_ID = 50;    // SIM_RATE_INCR
+const SIM_RATE_DECR_EVENT_ID = 51;    // SIM_RATE_DECR
+const SIM_RATE_REQUEST_ID = 150; // request / definition ID of the simulation rate (read only)
+let simRate = undefined;         // simulation rate from the simulator (1 = normal speed)
 
 function currentRadios() {
     const now = Date.now();
@@ -360,9 +385,27 @@ function describeCommand(command) {
         return obs ? obs.label + ' OBS ' + sign + (command.step || 1) : null;
     }
 
+    if (command.type === 'resetSimRate') {
+        return 'Sim Rate reset (SIM_RATE_INCR / SIM_RATE_DECR)';
+    }
+
     const control = controls[command.type];
 
     return control ? control.name + ' ' + sign + command.step : null;
+}
+
+// Modes shown in the status window (the gear and parking brake keys are not shown there yet).
+function statusModes() {
+    const modes = currentModes();
+    const result = {};
+
+    for (const [key, value] of Object.entries(modes)) {
+        if (!PANEL_BUTTONS[key].hideInStatus) {
+            result[key] = value;
+        }
+    }
+
+    return result;
 }
 
 // Everything the status page shows, in one object.
@@ -390,7 +433,7 @@ function buildSnapshot() {
         altitude: t ? Math.round(t.autopilotAltitude) : null,
         vs: t ? Math.round(t.autopilotVS) : null,
         ap: t ? Boolean(t.autopilotMaster) : null,
-        modes: t ? currentModes() : {},
+        modes: t ? statusModes() : {},
         radios: t ? currentRadios() : {},
         obs: t ? currentObs() : {}
     };
@@ -523,6 +566,12 @@ wss.on('connection', (socket) => {
                 return;
             }
 
+            // Sim Rate key: step the simulation rate back to 1x.
+            if (command.type === 'resetSimRate') {
+                resetSimRate();
+                return;
+            }
+
             // Autopilot panel buttons.
             if (command.type === 'pressButton') {
                 const button = PANEL_BUTTONS[command.button];
@@ -559,7 +608,7 @@ wss.on('connection', (socket) => {
                 // Toggle button: show the expected value immediately.
                 if (button.stateVar) {
                     modePending[command.button] = {
-                        value: currentModes()[command.button] ? 0 : 1,
+                        value: button.pendingValue !== undefined ? button.pendingValue : (currentModes()[command.button] ? 0 : 1),
                         at: Date.now()
                     };
                 }
@@ -679,6 +728,106 @@ wss.on('error', (error) => {
     lastErrorMessage = 'WebSocket: ' + error.message;
     renderStatus();
 });
+
+// Sim Rate key: reads the simulation rate and steps it back to 1x, one step at a time
+// (SIM_RATE_DECR above 1x, SIM_RATE_INCR below 1x).
+let simRateResetRunning = false;
+let simRateWaiter = null;
+
+// One-time read of the simulation rate (undefined if the simulator does not answer).
+function readSimRateNow() {
+    return new Promise((resolve) => {
+        const timer = setTimeout(() => {
+            simRateWaiter = null;
+            resolve(undefined);
+        }, 1500);
+
+        simRateWaiter = (value) => {
+            clearTimeout(timer);
+            simRateWaiter = null;
+            resolve(value);
+        };
+
+        try {
+            simHandle.requestDataOnSimObject(
+                SIM_RATE_ONCE_REQUEST_ID,
+                SIM_RATE_REQUEST_ID,
+                SimConnectConstants.OBJECT_ID_USER,
+                SimConnectPeriod.ONCE
+            );
+        } catch (error) {
+            clearTimeout(timer);
+            simRateWaiter = null;
+            resolve(undefined);
+        }
+    });
+}
+
+async function resetSimRate() {
+    if (simRateResetRunning) {
+        return;
+    }
+
+    if (!simHandle || !latestTelemetry) {
+        lastErrorMessage = 'Simulator data unavailable';
+        renderStatus();
+        return;
+    }
+
+    simRateResetRunning = true;
+
+    try {
+        let lastRate = undefined;
+        let unchanged = 0;
+
+        for (let step = 0; step < 12; step++) {
+            const rate = await readSimRateNow();
+
+            if (rate === undefined) {
+                lastErrorMessage = 'Sim Rate: no value from the simulator';
+                break;
+            }
+
+            // Show the value on the key at once.
+            if (latestTelemetry) {
+                sendTelemetry({ ...latestTelemetry, simRate: rate });
+            }
+
+            if (Math.abs(rate - 1) < 0.001) {
+                break;
+            }
+
+            // The rate did not change after the last step twice in a row: give up.
+            if (lastRate !== undefined && Math.abs(rate - lastRate) < 0.001) {
+                unchanged++;
+
+                if (unchanged >= 2) {
+                    lastErrorMessage = 'Sim Rate: the simulator does not change the rate';
+                    break;
+                }
+            } else {
+                unchanged = 0;
+            }
+
+            lastRate = rate;
+
+            simHandle.transmitClientEventEx(
+                SimConnectConstants.OBJECT_ID_USER,
+                rate > 1 ? SIM_RATE_DECR_EVENT_ID : SIM_RATE_INCR_EVENT_ID,
+                NOTIFICATION_PRIORITY_HIGHEST,
+                EventFlag.EVENT_FLAG_GROUPID_IS_PRIORITY,
+                0
+            );
+
+            await new Promise((resolve) => setTimeout(resolve, 350));
+        }
+    } catch (error) {
+        lastErrorMessage = 'Sim Rate: ' + describeError(error);
+    } finally {
+        simRateResetRunning = false;
+        renderStatus();
+    }
+}
 
 // Send telemetry to all connected Ulanzi clients.
 function sendTelemetry(message) {
@@ -856,7 +1005,7 @@ async function main() {
                     handle.addToDataDefinition(
                         panelRequestId,
                         button.stateVar,
-                        'bool',
+                        button.units || 'bool',
                         SimConnectDataType.FLOAT64
                     );
 
@@ -882,7 +1031,49 @@ async function main() {
                 return;
             }
 
-            modeStates[key] = data.data.readFloat64() >= 0.5 ? 1 : 0;
+            const raw = data.data.readFloat64();
+            const panelButton = PANEL_BUTTONS[key];
+
+            modeStates[key] = panelButton.readState
+                ? panelButton.readState(raw)
+                : (raw >= 0.5 ? 1 : 0);
+        });
+
+        // Simulation rate events (used by the Sim Rate key to step the rate back to 1x).
+        try {
+            handle.mapClientEventToSimEvent(SIM_RATE_INCR_EVENT_ID, 'SIM_RATE_INCR');
+            handle.mapClientEventToSimEvent(SIM_RATE_DECR_EVENT_ID, 'SIM_RATE_DECR');
+        } catch (error) {
+            lastErrorMessage = 'SIM_RATE events: ' + describeError(error);
+        }
+
+        // Simulation rate (read only), shown on the Sim Rate key.
+        try {
+            handle.addToDataDefinition(
+                SIM_RATE_REQUEST_ID,
+                'SIMULATION RATE',
+                'number',
+                SimConnectDataType.FLOAT64
+            );
+
+            handle.requestDataOnSimObject(
+                SIM_RATE_REQUEST_ID,
+                SIM_RATE_REQUEST_ID,
+                SimConnectConstants.OBJECT_ID_USER,
+                SimConnectPeriod.SECOND
+            );
+        } catch (error) {
+            lastErrorMessage = 'SIMULATION RATE: ' + describeError(error);
+        }
+
+        handle.on('simObjectData', (data) => {
+            if (data.requestID === SIM_RATE_REQUEST_ID || data.requestID === SIM_RATE_ONCE_REQUEST_ID) {
+                simRate = data.data.readFloat64();
+
+                if (data.requestID === SIM_RATE_ONCE_REQUEST_ID && simRateWaiter) {
+                    simRateWaiter(simRate);
+                }
+            }
         });
 
         // Radios: event mapping and reading of frequencies / OBS (each variable separately).
@@ -990,6 +1181,7 @@ async function main() {
                 modes: currentModes(),
                 radios: currentRadios(),
                 obs: currentObs(),
+                simRate,
                 indicatedAltitude,
                 autopilotHeading,
                 headingSlotIndex,

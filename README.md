@@ -25,6 +25,9 @@ Control the autopilot and the radios of **Microsoft Flight Simulator 2024** from
 - **Heading**, **Altitude** and **Vertical Speed** encoders. The display above each encoder shows the value currently set in the simulator. Turn to change it, press and turn for the alternative step.
 - Mode keys that are black when the mode is off and green when it is on: **AP Master**, **HDG**, **APR**, **NAV**, **FD**, **ALT**, **VS**, **SPD**, **A/T ARM** and **GPS/NAV** (shows whether GPS or NAV1 is the navigation source). **A/T GA** is a momentary key. A key with grey text means the plugin is not connected to the bridge.
 - **VNV** key (see known limitations, it has no function yet).
+- **Parking Brake** key: green when the parking brake is released, red when it is set.
+- **Landing Gear** key: red when the gear is up, green when it is down, orange while it is moving.
+- **Sim Rate** key: shows the current simulation rate (for example 1x or 4x). Press it to set the rate back to 1x (the plugin steps the rate down or up one level at a time, so a high rate takes a few seconds).
 
 **Radios (suggested page 2)**
 
@@ -65,6 +68,9 @@ Control the autopilot and the radios of **Microsoft Flight Simulator 2024** from
 | A/T GA | `AUTO_THROTTLE_TO_GA` | - |
 | A/T ARM | `AUTO_THROTTLE_ARM` | `AUTOPILOT THROTTLE ARM` |
 | GPS/NAV | `TOGGLE_GPS_DRIVES_NAV1` | `GPS DRIVES NAV1` |
+| Parking Brake | `PARKING_BRAKES` | `BRAKE PARKING POSITION` |
+| Landing Gear | `GEAR_TOGGLE` | `GEAR CENTER POSITION` |
+| Sim Rate | `SIM_RATE_INCR`, `SIM_RATE_DECR` | `SIMULATION RATE` |
 | Radio standby | `COM_STBY_RADIO_SET_HZ`, `COM2_STBY_RADIO_SET_HZ`, `NAV1_STBY_SET_HZ`, `NAV2_STBY_SET_HZ` | `COM/NAV ACTIVE/STANDBY FREQUENCY` |
 | Radio swap | `COM1_RADIO_SWAP`, `COM2_RADIO_SWAP`, `NAV1_RADIO_SWAP`, `NAV2_RADIO_SWAP` | - |
 | Radio OBS | `VOR1_SET`, `VOR2_SET` | `NAV OBS` |
@@ -97,7 +103,7 @@ You do not need to install the MSFS SDK or any SimConnect files, the Node.js lib
 4. Copy the folder `plugin/com.ulanzi.msfsautopilot.ulanziPlugin` to `%APPDATA%\Ulanzi\UlanziDeck\Plugins\`.
 5. Start Ulanzi Studio. The category **Flight Simulator** now contains the **MSFS Autopilot** actions. Drag them to keys and encoders:
    - encoders: **Heading**, **Altitude**, **Vertical Speed** (page 1) and **Radio MHz**, **Radio kHz**, **Radio OBS** (page 2),
-   - keys: the mode keys and **COM 1**, **COM 2**, **NAV 1**, **NAV 2**.
+   - keys: the mode keys, **Parking Brake**, **Landing Gear**, **Sim Rate** and **COM 1**, **COM 2**, **NAV 1**, **NAV 2**.
 6. Start the bridge by double-clicking `start-bridge.bat` in the repository root (see the next section).
 
 ## Starting the bridge
@@ -140,7 +146,9 @@ The window is a normal web page served at `http://127.0.0.1:8766/`. It is availa
 ## Known limitations
 
 - **VNV** has no function: SimConnect has no standard event for vertical navigation.
-- Aircraft with a custom autopilot implementation may ignore some of the events. The plugin was tested only with the Cessna Grand Caravan (see below). Reports for other aircraft are welcome.
+- **Landing Gear** shows the gear position reported by the simulator. An aircraft with fixed gear has nothing to retract, so the key has no effect there.
+- **Parking Brake** and **Landing Gear** do not work in every aircraft: the Cirrus Vision Jet ignores the commands sent by these keys (the key colors still follow the cockpit correctly). Other aircraft with their own cockpit logic may behave the same.
+- Aircraft with a custom autopilot or cockpit implementation may ignore some of the events. See "Tested with" below for what has been checked. Reports for other aircraft are welcome.
 - **A/T GA** and **A/T ARM** only work in aircraft with an autothrottle.
 - **GPS/NAV** switches the navigation source for the autopilot, but the CDI on a G1000 PFD may not follow, because it uses internal variables that SimConnect cannot access. The OBS encoder applies to VOR/NAV, not to GPS.
 - Frequencies are rounded to kHz and handled in 25 kHz (COM) and 50 kHz (NAV) steps, 8.33 kHz channel spacing is not supported.
@@ -165,7 +173,10 @@ When you report a problem, please include the aircraft you used and the two logs
 
 - Ulanzi D200X, Ulanzi Studio 3.4.8.0
 - Node.js v26.13.1
-- Microsoft Flight Simulator 2024, Cessna Grand Caravan
+- Microsoft Flight Simulator 2024 with these aircraft:
+  - Cessna Grand Caravan: autopilot keys, radios, Parking Brake
+  - Pilatus PC-12: Parking Brake, Landing Gear
+  - Cirrus Vision Jet: the key colors follow the cockpit, but the Parking Brake and Landing Gear keys have no effect
 
 ## Icon generator
 

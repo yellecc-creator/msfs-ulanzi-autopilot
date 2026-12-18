@@ -289,6 +289,155 @@ function pressPanelButton(key) {
 }
 
 // ---------------------------------------------------------------------------
+// Parking brake and landing gear (keys whose background color shows the state)
+// ---------------------------------------------------------------------------
+
+const COLOR_RED = '#C62828';
+const COLOR_ORANGE = '#E67E00';
+
+// Layout as in the PNG icons: two lines of text and a divider line.
+// colors[n] = background for the state number n sent by the bridge:
+//   parking brake: 0 = released (green), 1 = set (red)
+//   landing gear:  0 = up (red), 1 = down (green), 2 = moving (orange)
+const COLOR_BUTTONS = {
+    parkingbrake: {
+        lines: [{ text: 'PARKING', max: 35, y: 72 }, { text: 'BRAKE', max: 35, y: 123 }],
+        colors: [BG_COLOR, COLOR_RED]
+    },
+    landinggear: {
+        lines: [{ text: 'LANDING', max: 37, y: 72 }, { text: 'GEAR', max: 37, y: 123 }],
+        colors: [COLOR_RED, BG_COLOR, COLOR_ORANGE]
+    }
+};
+
+// State number of a color key, or undefined when the bridge sends nothing (grey key).
+function colorKeyValue(key) {
+    if (!latestTelemetry || !latestTelemetry.modes) {
+        return undefined;
+    }
+
+    const value = latestTelemetry.modes[key];
+
+    return COLOR_BUTTONS[key].colors[value] ? value : undefined;
+}
+
+function renderColorKey(def, value) {
+    const known = value !== undefined;
+
+    keyCtx.clearRect(0, 0, KEY_SIZE, KEY_SIZE);
+
+    keyCtx.fillStyle = known ? def.colors[value] : '#000000';
+    keyCtx.fillRect(0, 0, KEY_SIZE, KEY_SIZE);
+
+    keyCtx.textAlign = 'center';
+    keyCtx.textBaseline = 'middle';
+    keyCtx.fillStyle = known ? '#FFFFFF' : '#666666';
+
+    for (const line of def.lines) {
+        let size = line.max;
+
+        while (size > 10) {
+            keyCtx.font = 'bold ' + size + 'px Arial, sans-serif';
+
+            if (keyCtx.measureText(line.text).width <= (def.maxWidth || KEY_SIZE - 24)) {
+                break;
+            }
+
+            size -= 2;
+        }
+
+        keyCtx.fillText(line.text, KEY_SIZE / 2, line.y);
+    }
+
+    // Divider line between the two lines of text.
+    keyCtx.fillStyle = known ? 'rgba(255, 255, 255, 0.45)' : '#444444';
+    keyCtx.fillRect(16, 97, KEY_SIZE - 32, 2);
+
+    const dataUri = keyCanvas.toDataURL('image/png');
+
+    return ICON_WITH_PREFIX
+        ? dataUri
+        : dataUri.replace(/^data:image\/png;base64,/, '');
+}
+
+function updateColorButton(context, key, force) {
+    const value = colorKeyValue(key);
+    const signature = key + '|' + value;
+
+    if (!force && lastSent.get(context) === signature) {
+        return;
+    }
+
+    lastSent.set(context, signature);
+
+    if (!force) {
+        $UD.logMessage('KEY ' + key.toUpperCase() + ' = ' + (value === undefined ? 'unknown' : value));
+    }
+
+    try {
+        $UD.setBaseDataIcon(context, renderColorKey(COLOR_BUTTONS[key], value), '');
+    } catch (error) {
+        $UD.logMessage('Color key update failed: ' + String(error), 'error');
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Sim Rate key (shows the simulation rate, 1x = normal speed; display only)
+// ---------------------------------------------------------------------------
+
+// Text for the simulation rate, e.g. 1x, 2x, 0.5x. Undefined = no value yet.
+function formatSimRate(rate) {
+    if (typeof rate !== 'number' || !isFinite(rate) || rate <= 0) {
+        return undefined;
+    }
+
+    return String(parseFloat(rate.toFixed(3))) + 'x';
+}
+
+function renderSimRateKey(text) {
+    const def = {
+        lines: [
+            { text: 'SIM RATE', max: 37, y: 72 },
+            { text: text === undefined ? '--' : text, max: 37, y: 123 }
+        ],
+        colors: [BG_COLOR],
+        maxWidth: 184
+    };
+
+    return renderColorKey(def, text === undefined ? undefined : 0);
+}
+
+function pressSimRate() {
+    if (bridgeSocket && bridgeSocket.readyState === 1) {
+        bridgeSocket.send(JSON.stringify({ type: 'resetSimRate' }));
+        $UD.logMessage('SIM RATE: reset to 1x sent');
+    } else {
+        $UD.logMessage('Bridge is not connected!', 'error');
+    }
+}
+
+function updateSimRateKey(context, force) {
+    const text = formatSimRate(latestTelemetry ? latestTelemetry.simRate : undefined);
+    const signature = 'simrate|' + text;
+
+    if (!force && lastSent.get(context) === signature) {
+        return;
+    }
+
+    lastSent.set(context, signature);
+
+    if (!force) {
+        $UD.logMessage('KEY SIMRATE = ' + (text === undefined ? 'unknown' : text));
+    }
+
+    try {
+        $UD.setBaseDataIcon(context, renderSimRateKey(text), '');
+    } catch (error) {
+        $UD.logMessage('Sim rate key update failed: ' + String(error), 'error');
+    }
+}
+
+// ---------------------------------------------------------------------------
 // Radios (COM1, COM2, NAV1, NAV2): selection buttons + MHz / kHz / OBS encoders
 // ---------------------------------------------------------------------------
 
@@ -501,6 +650,16 @@ function updateDisplay(context, type, force = false) {
         return;
     }
 
+    if (type === 'simrate') {
+        updateSimRateKey(context, force);
+        return;
+    }
+
+    if (COLOR_BUTTONS[type]) {
+        updateColorButton(context, type, force);
+        return;
+    }
+
     if (PANEL_BUTTONS[type]) {
         updatePanelButton(context, type, force);
         return;
@@ -634,7 +793,7 @@ $UD.onAdd((message) => {
         type = panelKey;
     }
 
-    if (PANEL_BUTTONS[panelKey]) {
+    if (PANEL_BUTTONS[panelKey] || COLOR_BUTTONS[panelKey] || panelKey === 'simrate') {
         type = panelKey;
     }
 
@@ -758,7 +917,12 @@ $UD.onRun((message) => {
         return;
     }
 
-    if (PANEL_BUTTONS[pressedType]) {
+    if (pressedType === 'simrate') {
+        pressSimRate();
+        return;
+    }
+
+    if (PANEL_BUTTONS[pressedType] || COLOR_BUTTONS[pressedType]) {
         pressPanelButton(pressedType);
         return;
     }
