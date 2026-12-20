@@ -71,6 +71,8 @@ const controls = {
 // readState    = turns the raw reading into a state number (default: 0 or 1)
 // pendingValue = state shown right after a press (default: the opposite 0 / 1 state)
 // hideInStatus = not listed in the status window (yet)
+// hotkey       = the plugin presses a keyboard shortcut (through Ulanzi Studio) instead of
+//                sending a SimConnect event; the bridge only reads the state of the key
 const PANEL_BUTTONS = {
     hdghold:        { label: 'HDG', event: 'AP_HDG_HOLD',            stateVar: 'AUTOPILOT HEADING LOCK' },
     aprhold:        { label: 'APR', event: 'AP_APR_HOLD',            stateVar: 'AUTOPILOT APPROACH HOLD' },
@@ -83,8 +85,8 @@ const PANEL_BUTTONS = {
     atga:           { label: 'GA',  event: 'AUTO_THROTTLE_TO_GA',    stateVar: null },
     atarm:          { label: 'ARM', event: 'AUTO_THROTTLE_ARM',      stateVar: 'AUTOPILOT THROTTLE ARM' },
     gpsnav:         { label: 'GPS', event: 'TOGGLE_GPS_DRIVES_NAV1', stateVar: 'GPS DRIVES NAV1' },
-    parkingbrake:   { label: 'PARK', event: 'PARKING_BRAKES',       stateVar: 'BRAKE PARKING POSITION',   hideInStatus: true },
-    landinggear:    { label: 'GEAR', event: 'GEAR_TOGGLE',          stateVar: 'GEAR CENTER POSITION', units: 'percent over 100', readState: gearState, pendingValue: 2, hideInStatus: true }
+    parkingbrake:   { label: 'PARK', event: null, hotkey: true,       stateVar: 'BRAKE PARKING POSITION',   hideInStatus: true },
+    landinggear:    { label: 'GEAR', event: null, hotkey: true,          stateVar: 'GEAR CENTER POSITION', units: 'percent over 100', readState: gearState, pendingValue: 2, hideInStatus: true }
 };
 
 // Landing gear: the reading is the share of the gear that is extended (0 to 1).
@@ -191,6 +193,16 @@ const obsStates = {};     // key -> OBS in degrees from the simulator
 const radioPending = {};  // expected values after a change (held for 1.5 s)
 const obsPending = {};
 const radioRequests = {}; // requestID -> what is being read
+// Altimeter setting (Kollsman), shown and adjusted by the Altimeter encoders.
+const BARO_REQUEST_ID = 152;      // request / definition ID of KOHLSMAN SETTING MB (read only)
+const BARO_SET_EVENT_ID = 52;     // KOHLSMAN_SET (value = hPa x 16, second parameter = altimeter index)
+const BARO_ALTIMETER_INDEX = 1;   // altimeter index of the pilot's altimeter
+const BARO_MIN_HPA = 900;
+const BARO_MAX_HPA = 1100;
+const HPA_PER_INHG = 33.8639;
+let baroHpa = undefined;          // altimeter setting from the simulator (hPa)
+let baroCommanded = undefined;    // last value sent by the plugin (hPa)
+let baroCommandedAt = 0;
 const SIM_RATE_ONCE_REQUEST_ID = 151; // single read used by the Sim Rate reset
 const SIM_RATE_INCR_EVENT_ID = 50;    // SIM_RATE_INCR
 const SIM_RATE_DECR_EVENT_ID = 51;    // SIM_RATE_DECR
@@ -362,7 +374,7 @@ function describeCommand(command) {
             return null;
         }
 
-        return button.label + (button.event ? ' (' + button.event + ')' : ' (no event)');
+        return button.label + (button.event ? ' (' + button.event + ')' : (button.hotkey ? ' (keyboard shortcut)' : ' (no event)'));
     }
 
     if (command.type === 'swapRadio') {
@@ -387,6 +399,14 @@ function describeCommand(command) {
 
     if (command.type === 'resetSimRate') {
         return 'Sim Rate reset (SIM_RATE_INCR / SIM_RATE_DECR)';
+    }
+
+    if (command.type === 'adjustBaro') {
+        return 'Altimeter ' + (command.unit === 'inhg' ? 'inHg ' : 'hPa ') + sign + (command.step || 1);
+    }
+
+    if (command.type === 'setBaroStd') {
+        return 'Altimeter STD (1013 hPa / 29.92 inHg)';
     }
 
     const control = controls[command.type];
@@ -566,6 +586,12 @@ wss.on('connection', (socket) => {
                 return;
             }
 
+            // Altimeter encoders: setting in hPa or inHg steps, or standard pressure.
+            if (command.type === 'adjustBaro' || command.type === 'setBaroStd') {
+                handleBaroCommand(command);
+                return;
+            }
+
             // Sim Rate key: step the simulation rate back to 1x.
             if (command.type === 'resetSimRate') {
                 resetSimRate();
@@ -578,6 +604,31 @@ wss.on('connection', (socket) => {
 
                 if (!button) {
                     lastErrorMessage = 'Unknown button: ' + command.button;
+                    renderStatus();
+                    return;
+                }
+
+                // Key that presses a keyboard shortcut (sent by the plugin through Ulanzi Studio):
+                // the bridge only shows the expected state at once.
+                if (button.hotkey) {
+                    if (!latestTelemetry) {
+                        lastErrorMessage = 'Simulator data unavailable';
+                        renderStatus();
+                        return;
+                    }
+
+                    lastButtonText = button.label + ' (keyboard shortcut)';
+
+                    modePending[command.button] = {
+                        value: button.pendingValue !== undefined ? button.pendingValue : (currentModes()[command.button] ? 0 : 1),
+                        at: Date.now()
+                    };
+
+                    sendTelemetry({
+                        ...latestTelemetry,
+                        modes: currentModes()
+                    });
+
                     renderStatus();
                     return;
                 }
@@ -728,6 +779,71 @@ wss.on('error', (error) => {
     lastErrorMessage = 'WebSocket: ' + error.message;
     renderStatus();
 });
+
+// Altimeter setting shown on the display: the value just sent by the plugin for a moment,
+// then the value read from the simulator.
+function currentBaro() {
+    if (baroCommanded !== undefined && Date.now() - baroCommandedAt < 1500) {
+        return baroCommanded;
+    }
+
+    return baroHpa;
+}
+
+// Altimeter encoders: change the setting by 1 hPa or 0.01 inHg, or set standard pressure,
+// and send it as an absolute value (KOHLSMAN_SET).
+function handleBaroCommand(command) {
+    if (!simHandle || !latestTelemetry) {
+        lastErrorMessage = 'Simulator data unavailable';
+        renderStatus();
+        return;
+    }
+
+    const base = currentBaro();
+
+    if (base === undefined) {
+        lastErrorMessage = 'Altimeter setting not available';
+        renderStatus();
+        return;
+    }
+
+    const direction = command.direction === 'up' ? 1 : -1;
+    const amount = 1;
+    let target;
+
+    if (command.type === 'setBaroStd') {
+        // Standard pressure: 1013.25 hPa = 29.92 inHg.
+        target = 1013.25;
+        lastButtonText = 'Altimeter STD';
+    } else if (command.unit === 'inhg') {
+        // Snap to the 0.01 inHg grid.
+        const hundredths = Math.round(base / HPA_PER_INHG * 100) + direction * amount;
+
+        target = hundredths / 100 * HPA_PER_INHG;
+        lastButtonText = 'Altimeter ' + (hundredths / 100).toFixed(2) + ' inHg';
+    } else {
+        // Snap to whole hPa.
+        target = Math.round(base) + direction * amount;
+        lastButtonText = 'Altimeter ' + target + ' hPa';
+    }
+
+    target = Math.min(BARO_MAX_HPA, Math.max(BARO_MIN_HPA, target));
+
+    simHandle.transmitClientEventEx(
+        SimConnectConstants.OBJECT_ID_USER,
+        BARO_SET_EVENT_ID,
+        NOTIFICATION_PRIORITY_HIGHEST,
+        EventFlag.EVENT_FLAG_GROUPID_IS_PRIORITY,
+        Math.round(target * 16),
+        BARO_ALTIMETER_INDEX
+    );
+
+    baroCommanded = target;
+    baroCommandedAt = Date.now();
+
+    sendTelemetry({ ...latestTelemetry, baro: target });
+    renderStatus();
+}
 
 // Sim Rate key: reads the simulation rate and steps it back to 1x, one step at a time
 // (SIM_RATE_DECR above 1x, SIM_RATE_INCR below 1x).
@@ -1039,6 +1155,33 @@ async function main() {
                 : (raw >= 0.5 ? 1 : 0);
         });
 
+        // Altimeter setting: event and read-only reading of KOHLSMAN SETTING MB.
+        try {
+            handle.mapClientEventToSimEvent(BARO_SET_EVENT_ID, 'KOHLSMAN_SET');
+
+            handle.addToDataDefinition(
+                BARO_REQUEST_ID,
+                'KOHLSMAN SETTING MB:' + BARO_ALTIMETER_INDEX,
+                'millibars',
+                SimConnectDataType.FLOAT64
+            );
+
+            handle.requestDataOnSimObject(
+                BARO_REQUEST_ID,
+                BARO_REQUEST_ID,
+                SimConnectConstants.OBJECT_ID_USER,
+                SimConnectPeriod.SECOND
+            );
+        } catch (error) {
+            lastErrorMessage = 'KOHLSMAN: ' + describeError(error);
+        }
+
+        handle.on('simObjectData', (data) => {
+            if (data.requestID === BARO_REQUEST_ID) {
+                baroHpa = data.data.readFloat64();
+            }
+        });
+
         // Simulation rate events (used by the Sim Rate key to step the rate back to 1x).
         try {
             handle.mapClientEventToSimEvent(SIM_RATE_INCR_EVENT_ID, 'SIM_RATE_INCR');
@@ -1182,6 +1325,7 @@ async function main() {
                 radios: currentRadios(),
                 obs: currentObs(),
                 simRate,
+                baro: currentBaro(),
                 indicatedAltitude,
                 autopilotHeading,
                 headingSlotIndex,

@@ -279,7 +279,32 @@ function updatePanelButton(context, key, force) {
     }
 }
 
+// Keys that press a keyboard shortcut in MSFS instead of sending a SimConnect event.
+// The shortcut is sent by Ulanzi Studio ($UD.hotkey), so the MSFS window must be active.
+// These are the default MSFS bindings; the plugin still reads the state through the bridge.
+const HOTKEYS = {
+    parkingbrake: 'Ctrl+Space',
+    landinggear: '/'
+};
+
+function sendHotkey(key) {
+    const hotkey = HOTKEYS[key];
+
+    if (!hotkey) {
+        return;
+    }
+
+    if (typeof $UD.hotkey === 'function') {
+        $UD.hotkey(hotkey);
+        $UD.logMessage('HOTKEY ' + key + ': ' + hotkey);
+    } else {
+        $UD.logMessage('$UD.hotkey is not available in this SDK version', 'error');
+    }
+}
+
 function pressPanelButton(key) {
+    sendHotkey(key);
+
     if (bridgeSocket && bridgeSocket.readyState === 1) {
         bridgeSocket.send(JSON.stringify({ type: 'pressButton', button: key }));
         $UD.logMessage('BUTTON ' + key + ': press sent');
@@ -438,6 +463,98 @@ function updateSimRateKey(context, force) {
 }
 
 // ---------------------------------------------------------------------------
+// Altimeter setting encoders: title, hPa, inHg (three displays, any encoder turns the setting)
+// ---------------------------------------------------------------------------
+
+const BARO_ENCODERS = { altsetting: true, altimeterhpa: true, altimeterinhg: true };
+const HPA_PER_INHG = 33.8639;
+
+// Pressing an altimeter encoder sets standard pressure (1013 hPa / 29.92 inHg).
+function handleBaroDialDown(message) {
+    const context = message.context || $UD.encodeContext(message);
+    const type = actionContexts.get(context);
+
+    if (!BARO_ENCODERS[type]) {
+        return;
+    }
+
+    if (bridgeSocket && bridgeSocket.readyState === 1) {
+        bridgeSocket.send(JSON.stringify({ type: 'setBaroStd' }));
+        $UD.logMessage('ALTIMETER: standard pressure');
+    } else {
+        $UD.logMessage('Bridge is not connected!', 'error');
+    }
+}
+
+function updateBaroEncoder(context, type, force) {
+    const hpa = latestTelemetry ? latestTelemetry.baro : undefined;
+    let mainText;
+    let subText = '';
+
+    if (type === 'altsetting') {
+        mainText = 'ALT';
+        subText = 'SETTINGS';
+    } else if (typeof hpa !== 'number' || !isFinite(hpa)) {
+        mainText = 'WAITING...';
+    } else if (type === 'altimeterhpa') {
+        mainText = String(Math.round(hpa));
+        subText = 'hPa';
+    } else {
+        mainText = (hpa / HPA_PER_INHG).toFixed(2);
+        subText = 'inHg';
+    }
+
+    const signature = type + '|' + mainText + '|' + subText;
+
+    if (!force && lastSent.get(context) === signature) {
+        return;
+    }
+
+    lastSent.set(context, signature);
+
+    try {
+        $UD.setBaseDataIcon(context, renderRadioSlot(mainText, subText), '');
+    } catch (error) {
+        $UD.logMessage('Altimeter display update failed: ' + String(error), 'error');
+    }
+}
+
+// Turning any of the three encoders changes the setting: the inHg encoder in steps of
+// 0.01 inHg, the others in steps of 1 hPa.
+function handleBaroDial(message, type) {
+    const event = String(
+        message.rotateEvent ||
+        (message.param && message.param.rotateEvent) ||
+        ''
+    ).toLowerCase();
+
+    let direction = '';
+
+    if (event.includes('right')) {
+        direction = 'up';
+    } else if (event.includes('left')) {
+        direction = 'down';
+    }
+
+    if (!direction) {
+        return;
+    }
+
+    if (bridgeSocket && bridgeSocket.readyState === 1) {
+        bridgeSocket.send(JSON.stringify({
+            type: 'adjustBaro',
+            unit: type === 'altimeterinhg' ? 'inhg' : 'hpa',
+            direction: direction,
+            step: 1
+        }));
+
+        $UD.logMessage('ALTIMETER: ' + direction);
+    } else {
+        $UD.logMessage('Bridge is not connected!', 'error');
+    }
+}
+
+// ---------------------------------------------------------------------------
 // Radios (COM1, COM2, NAV1, NAV2): selection buttons + MHz / kHz / OBS encoders
 // ---------------------------------------------------------------------------
 
@@ -490,7 +607,7 @@ function renderRadioSlot(mainText, subText) {
         ctx.fillRect(14, 77, SLOT_W - 28, 2);
 
         ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
-        ctx.font = 'bold 30px Arial, sans-serif';
+        fitSlotFont(subText, 30, SLOT_W - 14);
         ctx.fillText(subText, SLOT_W / 2, 106);
     }
 
@@ -650,6 +767,11 @@ function updateDisplay(context, type, force = false) {
         return;
     }
 
+    if (BARO_ENCODERS[type]) {
+        updateBaroEncoder(context, type, force);
+        return;
+    }
+
     if (type === 'simrate') {
         updateSimRateKey(context, force);
         return;
@@ -789,7 +911,7 @@ $UD.onAdd((message) => {
     // Autopilot panel buttons: type = last part of the UUID (e.g. 'hdghold').
     const panelKey = actionUuid.split('.').pop();
 
-    if (RADIO_KEYS[panelKey] || RADIO_ENCODERS[panelKey]) {
+    if (RADIO_KEYS[panelKey] || RADIO_ENCODERS[panelKey] || BARO_ENCODERS[panelKey]) {
         type = panelKey;
     }
 
@@ -851,6 +973,11 @@ if (KEEPALIVE_MS > 0) {
 $UD.onDialRotate((message) => {
     const context = message.context || $UD.encodeContext(message);
     const type = actionContexts.get(context);
+
+    if (BARO_ENCODERS[type]) {
+        handleBaroDial(message, type);
+        return;
+    }
 
     if (RADIO_ENCODERS[type]) {
         handleRadioDial(message, type);
@@ -941,6 +1068,7 @@ $UD.onRun((message) => {
 
 $UD.onDialDown((message) => {
     handleRadioDialDown(message);
+    handleBaroDialDown(message);
     $UD.logMessage('Dial pressed');
 });
 

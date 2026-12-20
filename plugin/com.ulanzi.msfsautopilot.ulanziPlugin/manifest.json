@@ -4,7 +4,7 @@
   "Name": "MSFS Autopilot",
   "Description": "Autopilot controls for Microsoft Flight Simulator 2024",
   "Icon": "assets/icons/icon.png",
-  "Version": "0.1.1",
+  "Version": "0.1.2",
   "Category": "Flight Simulator",
   "CategoryIcon": "assets/icons/categoryIcon.png",
   "CodePath": "plugin/app.html",
@@ -367,6 +367,63 @@
         ],
         "Tooltip": "Set OBS course of the selected NAV radio (press and turn = 30 degree steps)",
         "UUID": "com.ulanzi.ulanzistudio.msfsautopilot.radioobs",
+        "SupportedInMultiActions": false,
+        "Controllers": ["Encoder"],
+        "Devices": [],
+        "Encoder": {
+            "layout": "autopilot-green.json"
+        }
+    },
+    {
+        "Name": "Altimeter Setting",
+        "Icon": "assets/icons/actionIcon.png",
+        "state": 0,
+        "States": [
+            {
+                "Name": "Altimeter Setting",
+                "Image": "assets/icons/icon.png"
+            }
+        ],
+        "Tooltip": "Title segment of the altimeter setting display. Turn to change the setting (1 hPa), press for standard pressure (1013 hPa / 29.92 inHg)",
+        "UUID": "com.ulanzi.ulanzistudio.msfsautopilot.altsetting",
+        "SupportedInMultiActions": false,
+        "Controllers": ["Encoder"],
+        "Devices": [],
+        "Encoder": {
+            "layout": "autopilot-green.json"
+        }
+    },
+    {
+        "Name": "Altimeter hPa",
+        "Icon": "assets/icons/actionIcon.png",
+        "state": 0,
+        "States": [
+            {
+                "Name": "Altimeter hPa",
+                "Image": "assets/icons/icon.png"
+            }
+        ],
+        "Tooltip": "Altimeter setting in hectopascals. Turn to change the setting (1 hPa), press for standard pressure (1013 hPa)",
+        "UUID": "com.ulanzi.ulanzistudio.msfsautopilot.altimeterhpa",
+        "SupportedInMultiActions": false,
+        "Controllers": ["Encoder"],
+        "Devices": [],
+        "Encoder": {
+            "layout": "autopilot-green.json"
+        }
+    },
+    {
+        "Name": "Altimeter inHg",
+        "Icon": "assets/icons/actionIcon.png",
+        "state": 0,
+        "States": [
+            {
+                "Name": "Altimeter inHg",
+                "Image": "assets/icons/icon.png"
+            }
+        ],
+        "Tooltip": "Altimeter setting in inches of mercury. Turn to change the setting (0.01 inHg), press for standard pressure (29.92 inHg)",
+        "UUID": "com.ulanzi.ulanzistudio.msfsautopilot.altimeterinhg",
         "SupportedInMultiActions": false,
         "Controllers": ["Encoder"],
         "Devices": [],
